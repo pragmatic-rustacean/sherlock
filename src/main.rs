@@ -16,14 +16,11 @@ mod ports;
 mod subdomain;
 
 fn main() -> Result<(), Sherror> {
-    let args = env::args().collect::<Vec<String>>();
+    let args = env::args()
+        .nth(1)
+        .unwrap_or_else(|| String::from("google.com"));
+      println!("args: {:?}", args);
 
-    if args.len() != 2 {
-      println!("Gimme those damn arguments");
-        return Err(Sherror::CliUsage.into());
-    }
-
-    let target = args[0].as_str();
     let http_timeout = Duration::from_secs(5);
     let http_client = Client::builder()
         .redirect(redirect::Policy::limited(4))
@@ -36,14 +33,14 @@ fn main() -> Result<(), Sherror> {
         .unwrap();
 
     pool.install(|| {
-        let scan_result = subdomain::enumerate(&http_client, target)
+        let scan_result = subdomain::enumerate(&http_client, &args.as_str())
             .unwrap()
             .into_par_iter()
             .map(ports::scan_ports)
             .collect::<Vec<Subdomain>>();
 
         for subdomain in scan_result {
-            println!("{}", &subdomain.domain);
+            println!("subdomain: {}", &subdomain.domain);
             for ports in subdomain.open_ports {
                 println!("open ports: {}", ports.port);
             }

@@ -9,17 +9,19 @@ use trust_dns_resolver::{
 };
 
 pub fn enumerate(http_client: &Client, target: &str) -> Result<Vec<Subdomain>, Error> {
-    let entries: Vec<CrtShEntry> = http_client
+    let entries = http_client
         .get(format!("https://crt.sh/?q=%25.{}&output=json", target))
         .send()?
-        .json()?;
+        .text()?;
+
+    let entries: Vec<CrtShEntry> = serde_json::from_str(&entries.as_str()).expect("Failed to deserialize the data to json...");
 
     // Clean and dedup results.
     let mut subdomains = entries
         .into_iter()
         .map(|entry| {
             entry
-                .name
+                .name_value
                 .split("\n")
                 .map(|subd| subd.trim().to_string())
                 .collect::<Vec<String>>()

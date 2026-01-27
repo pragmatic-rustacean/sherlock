@@ -16,5 +16,7 @@ pub struct Port {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CrtShEntry {
-    pub name: String,
+    // crt.sh returns the subdomain(s) under `name_value`; some entries may
+    #[serde(alias = "name_value", alias = "name")]
+    pub name_value: String,
 }
